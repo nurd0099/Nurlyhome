@@ -1,6 +1,15 @@
 # Nurlyhome — development handoff
 
-Last updated: 2026-10-28
+Last updated: 2026-12-05
+
+## Current update — 2026-12-05
+
+- Aligned booking payment with the product architecture: on-site only, no online provider. Booking requests create a pending payment record; an assigned dorm manager can record the exact amount received, which atomically marks payment succeeded, confirms the booking, notifies the student and writes an audit event.
+- Added the numbered 01–10 project documentation set under `docs/`. Supabase-dependent test cases are plans only; no staging credentials were available to execute them.
+- `npm run lint`, `npm run typecheck`, and `npm run build` pass. Local production smoke checks returned 200 for `/ru`, `/ru/search`, `/ru/dorms/sample-garden`; `/ru/manage` redirects to login when Supabase is not configured.
+- The new SQL migration has not been applied to a Supabase project. RLS, booking concurrency, payment transaction and responsive browser scenarios still require staging verification.
+
+The earlier handoff below records the state as of 2026-10-28; payment statements there are historical and superseded by this update.
 
 ## Product brief
 
