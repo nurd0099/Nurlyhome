@@ -25,7 +25,7 @@ Build **nurlyhome**, a modern, scalable student-dorm search, comparison, applica
 
 ## Host onboarding and dorm operations
 - Owner/manager submits dorm details (city/address/university/gender/prices/term/rules/amenities/contact/photos) for review. Statuses: draft, pending review, corrections requested, approved, rejected, suspended. Pending/rejected properties are not public or bookable. Super Admin decision grants manager access only to approved properties.
-- Managers/team members may access only explicitly assigned dorms. Manage listing/photos, gender, prices/term dates, rules, floors/rooms/beds, applications, check-in/out, residents, history, reviews under platform policy, payment setup, statistics and own profile. Public manager details only when they consent.
+- Managers/team members may access only explicitly assigned dorms. Manage listing/photos, gender, prices/term dates, rules, floors/rooms/beds, applications, check-in/out, residents, history, reviews under platform policy, on-site payment receipts, statistics and own profile. Public manager details only when they consent.
 - Generate floors/rooms/beds from manager-defined counts and numbering; allow manual edits. Room data: number, floor, description/photos, bed count, amenities, price, availability. Each bed has a unique ID, floor/room/bed number and state; allow closure for maintenance.
 - Dorm admin dashboard: rooms/beds/free/occupied counts, pending review/payment requests, residents, recent bookings and date-range metrics. Add search/filter/sorting/pagination where useful.
 
@@ -38,8 +38,8 @@ Build **nurlyhome**, a modern, scalable student-dorm search, comparison, applica
 - Allow cancellation before payment. Clearly show cancellation/refund policy before payment; do not charge without explicit confirmation. Paid refund rules require legal review for Kazakhstan.
 
 ## Payments, email and notifications
-- Do not fake payment. Assess Kaspi Pay/other Kazakhstan providers, especially marketplace/connected-account payouts and direct settlement to dorms. Use hosted/provider-secure payment UI, server-verified signed webhooks, idempotency, failed/incomplete states, receipts and reconciliation. Never store card details or mark paid based only on browser return. Document keys/contracts/onboarding needed.
-- In-app notifications for students and managers on request, decisions, payment and check-in/out; prepare email integration and clearly state provider/SMTP setup needed if not active.
+- Payments are offline only: students pay the dorm manager in person, including cash; no online payment, payment provider, card data or payment webhook is in scope. After approval, a manager records the exact booking amount received. The server verifies assigned-dorm access, booking state and amount, then records payment, confirms the booking, notifies the student and writes an audit event in one transaction. Duplicate or invalid payment marks must fail.
+- In-app notifications for students and managers on request, decisions, payment and check-in/out; prepare email integration and clearly state SMTP setup needed if not active.
 
 ## Platform administration and reviews
 - Super Admin panel restricted to authorized owner: platform stats; dorms/onboarding; users/managers; bookings; complaints/reviews; analytics/settings; audit log. Show students, approved/pending dorms, bookings, active stays and successful payments. Allow approve/reject/suspend and appropriately scoped account management; never expose or arbitrarily change payment secrets. Audit consequential actions.
@@ -53,6 +53,6 @@ Build **nurlyhome**, a modern, scalable student-dorm search, comparison, applica
 About, how it works, for dorm owners, FAQ, contacts/support, terms, privacy, booking/payment terms, 404, login, registration and recovery.
 
 ## Delivery and acceptance checks
-Implement consistent, working flows across the application; no dead UI, fake auth, fake payments or misleading persistence. Document external setup and limitations. Validate registration/login/recovery, role authorization, host submission/approval, room inventory generation, search/filters, date-aware booking, double-book protection, manager decisions, payment/webhook status, check-in/out, verified reviews, both admin areas, locales/themes and mobile layouts.
+Implement consistent, working flows across the application; no dead UI, fake auth, fake payments or misleading persistence. Document external setup and limitations. Validate registration/login/recovery, role authorization, host submission/approval, room inventory generation, search/filters, date-aware booking, double-book protection, manager decisions, on-site payment receipt and duplicate rejection, check-in/out, verified reviews, both admin areas, locales/themes and mobile layouts.
 
 **Target:** a convenient, scalable and launch-ready foundation for students, universities and dorm operators, with all external dependencies and remaining launch steps stated honestly.
