@@ -24,3 +24,43 @@ export async function getAvailableBeds(dormId:string,checkIn:string,checkOut:str
  const {data,error}=await supabase.rpc("list_available_beds",{p_dorm_id:dormId,p_check_in:checkIn,p_check_out:checkOut});
  if(error){console.error("Could not load bed inventory",error.message);return[];}return(data||[]) as AvailableBed[];
 }
+
+export type DormMapBed = {
+  floor_id: string;
+  floor_number: number;
+  room_id: string;
+  room_number: string;
+  bed_id: string;
+  bed_number: number;
+  bed_status: "available" | "reserved" | "occupied" | "closed";
+  semester_price: number;
+  room_amenities: string[];
+};
+
+export async function getDormFloorMap(dormId: string, checkIn: string, checkOut: string): Promise<DormMapBed[]> {
+  if (!hasSupabaseConfig()) return [];
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase.rpc("get_dorm_floor_map", {
+    p_dorm_id: dormId,
+    p_check_in: checkIn,
+    p_check_out: checkOut,
+  });
+  if (error) {
+    console.error("Could not load dorm floor map", error.message);
+    return [];
+  }
+  return (data || []) as DormMapBed[];
+}
+
+export async function getPublicDormContact(dormId: string): Promise<string | null> {
+  if (!hasSupabaseConfig()) return null;
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("get_public_dorm_contact", { p_dorm_id: dormId });
+  if (error) {
+    console.error("Could not load dorm contact", error.message);
+    return null;
+  }
+  return (data?.[0]?.contact_phone as string | undefined) || null;
+}

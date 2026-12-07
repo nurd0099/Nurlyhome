@@ -5,8 +5,9 @@ import { isLocale, dictionaries } from "@/lib/i18n";
 import { exampleDorms } from "@/lib/dorms";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { getAvailableBeds, getDormById, getDormReviews } from "@/lib/data";
-import { submitBooking } from "@/app/actions-booking";
+import { getDormById, getDormFloorMap, getDormReviews, getPublicDormContact } from "@/lib/data";
+import { DormFloorMap } from "@/components/dorm-floor-map";
+import { DormGalleryManager } from "@/components/dorm-gallery-manager";
 import { createSupabaseServerClient, hasSupabaseConfig } from "@/lib/supabase";
 
 export default async function DormPage({
@@ -24,6 +25,7 @@ export default async function DormPage({
 
   const dorm = (await getDormById(id)) || exampleDorms.find((item) => item.id === id);
   if (!dorm) notFound();
+  const sherterLayout = /шертер|sherter|shelter/i.test(dorm.name);
 
   const isDemo = id.startsWith("sample-");
   const reviews = isDemo ? [] : await getDormReviews(id);
@@ -42,14 +44,24 @@ export default async function DormPage({
         : [];
   const checkIn = search.from || (!isDemo ? dorm.semesterStart : undefined);
   const checkOut = search.to || (!isDemo ? dorm.semesterEnd : undefined);
-  const beds = !isDemo && checkIn && checkOut ? await getAvailableBeds(id, checkIn, checkOut) : [];
+  const [beds, publicContact] = !isDemo && checkIn && checkOut
+    ? await Promise.all([getDormFloorMap(id, checkIn, checkOut), getPublicDormContact(id)])
+    : [[], null];
 
   let signedIn = false;
+  let canManagePhotos = false;
   if (hasSupabaseConfig()) {
     const supabase = await createSupabaseServerClient();
     if (supabase) {
       const { data } = await supabase.auth.getUser();
       signedIn = Boolean(data.user);
+      if (data.user && !isDemo) {
+        const [{ data: member }, { data: profile }] = await Promise.all([
+          supabase.from("dorm_members").select("dormitory_id").eq("dormitory_id", id).eq("user_id", data.user.id).maybeSingle(),
+          supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle(),
+        ]);
+        canManagePhotos = Boolean(member || profile?.role === "super_admin");
+      }
     }
   }
   const canRequest = !isDemo && hasSupabaseConfig() && Boolean(checkIn && checkOut) && signedIn;
@@ -69,6 +81,34 @@ export default async function DormPage({
       payOnSite: "Оплата на месте",
       kaspi: "Kaspi",
       contact: "Ваш номер телефона / Kaspi",
+      bedFloor: "Этаж",
+      bedRoom: "Комната",
+      bedPlace: "Место",
+      bookPlace: "Забронировать место",
+      galleryHeading: "Фотографии общежития",
+      galleryDescription: "Добавьте до 8 фотографий в формате JPG, PNG или WebP, до 25 МБ каждая.",
+      galleryAdd: "Добавить фотографии",
+      galleryUploading: "Загрузка фотографий…",
+      galleryLimit: "Достигнут лимит в 8 фотографий.",
+      mapTitle: "Карта свободных мест",
+      floor: "Этаж",
+      room: "Комната",
+      place: "Место",
+      available: "Свободно",
+      reserved: "Забронировано",
+      occupied: "Занято",
+      closed: "Недоступно",
+      chooseFloor: "Выберите этаж",
+      chooseRoom: "Выберите комнату",
+      emptyMap: "На выбранные даты карта мест недоступна.",
+      login: "Войдите, чтобы отправить заявку",
+      galleryTitle: "Фотографии общежития",
+      galleryHelp: "Добавьте до 8 фотографий в формате JPG, PNG или WebP, до 25 МБ каждая.",
+      galleryChoose: "Добавить фотографии",
+      gallerySave: "Сохранить фотографии",
+      gallerySaving: "Загрузка фотографий…",
+      galleryError: "Не удалось сохранить фотографии. Проверьте права доступа и подключение.",
+      gallerySaved: "Фотографии сохранены.",
     },
     kk: {
       verified: "Тексерілген",
@@ -85,6 +125,34 @@ export default async function DormPage({
       payOnSite: "Орнында төлеу",
       kaspi: "Kaspi",
       contact: "Телефон / Kaspi нөміріңіз",
+      bedFloor: "Қабат",
+      bedRoom: "Бөлме",
+      bedPlace: "Орын",
+      bookPlace: "Орынға өтінім беру",
+      galleryHeading: "Жатақхана фотолары",
+      galleryDescription: "Әрқайсысы 25 МБ дейінгі JPG, PNG немесе WebP форматында 8 фотосуретке дейін қосыңыз.",
+      galleryAdd: "Фотосурет қосу",
+      galleryUploading: "Фотосуреттер жүктелуде…",
+      galleryLimit: "8 фотосурет лимитіне жеттіңіз.",
+      mapTitle: "Бос орындар картасы",
+      floor: "Қабат",
+      room: "Бөлме",
+      place: "Орын",
+      available: "Бос",
+      reserved: "Брондалған",
+      occupied: "Орналасқан",
+      closed: "Қолжетімсіз",
+      chooseFloor: "Қабатты таңдаңыз",
+      chooseRoom: "Бөлмені таңдаңыз",
+      emptyMap: "Таңдалған күндерге орындар картасы қолжетімсіз.",
+      login: "Өтінім беру үшін кіріңіз",
+      galleryTitle: "Жатақхана фотолары",
+      galleryHelp: "Әрқайсысы 25 МБ дейінгі JPG, PNG немесе WebP форматында 8 фотосуретке дейін қосыңыз.",
+      galleryChoose: "Фотосурет қосу",
+      gallerySave: "Фотосуреттерді сақтау",
+      gallerySaving: "Фотосуреттер жүктелуде…",
+      galleryError: "Фотосуреттер сақталмады. Құқықтар мен қосылымды тексеріңіз.",
+      gallerySaved: "Фотосуреттер сақталды.",
     },
     en: {
       verified: "Verified",
@@ -101,6 +169,34 @@ export default async function DormPage({
       payOnSite: "Pay on site",
       kaspi: "Kaspi",
       contact: "Your phone / Kaspi number",
+      bedFloor: "Floor",
+      bedRoom: "Room",
+      bedPlace: "Bed",
+      bookPlace: "Request this bed",
+      galleryHeading: "Dorm photos",
+      galleryDescription: "Add up to 8 JPG, PNG, or WebP photos, up to 25 MB each.",
+      galleryAdd: "Add photos",
+      galleryUploading: "Uploading photos…",
+      galleryLimit: "The 8-photo limit has been reached.",
+      mapTitle: "Available beds map",
+      floor: "Floor",
+      room: "Room",
+      place: "Bed",
+      available: "Available",
+      reserved: "Reserved",
+      occupied: "Occupied",
+      closed: "Unavailable",
+      chooseFloor: "Choose floor",
+      chooseRoom: "Choose room",
+      emptyMap: "The map is unavailable for the selected dates.",
+      login: "Sign in to request a bed",
+      galleryTitle: "Dorm photos",
+      galleryHelp: "Add up to 8 JPG, PNG, or WebP photos, up to 25 MB each.",
+      galleryChoose: "Add photos",
+      gallerySave: "Save photos",
+      gallerySaving: "Uploading photos…",
+      galleryError: "Could not save photos. Check permissions and connection.",
+      gallerySaved: "Photos saved.",
     },
   }[locale];
 
@@ -184,38 +280,25 @@ export default async function DormPage({
                   </div>
                   <button className="outline-button" type="submit">{text.check}</button>
                 </form>
-                {checkIn && checkOut ? (
-                  beds.length ? (
-                    <div className="room-list">
-                      {beds.map((bed) => (
-                        <div className="room-row" key={bed.bed_id}>
-                          <div>
-                            <b>{t.floor} {bed.floor_number} · {t.room} {bed.room_number} · {t.bed} {bed.bed_number}</b>
-                            <small>{(bed.room_amenities || []).join(" · ")} · {Number(bed.semester_price).toLocaleString("ru-RU")} ₸ / semester</small>
-                          </div>
-                          {canRequest ? (
-                            <form action={submitBooking}>
-                              <input type="hidden" name="locale" value={locale} />
-                              <input type="hidden" name="bedId" value={bed.bed_id} />
-                              <input type="hidden" name="checkIn" value={checkIn} />
-                              <input type="hidden" name="checkOut" value={checkOut} />
-                              <select name="paymentMethod" defaultValue="on_site">
-                                <option value="on_site">{text.payOnSite}</option>
-                                <option value="kaspi_remote">{text.kaspi}</option>
-                              </select>
-                              <input name="paymentContact" type="tel" required placeholder={text.contact} />
-                              <button className="primary-button">{t.request}</button>
-                            </form>
-                          ) : <Link className="outline-button" href={`/${locale}/auth/login`}>{t.login}</Link>}
-                        </div>
-                      ))}
-                    </div>
-                  ) : <div className="empty" style={{ marginTop: 14 }}>{text.noBeds}</div>
-                ) : <p className="muted" style={{ marginTop: 16 }}>{text.chooseDates}</p>}
+                {checkIn && checkOut ? <DormFloorMap
+                  beds={beds}
+                  locale={locale}
+                  checkIn={checkIn}
+                  checkOut={checkOut}
+                  canRequest={canRequest}
+                  sherterLayout={sherterLayout}
+                  labels={{ title: text.mapTitle, floor: text.bedFloor, room: text.bedRoom, place: text.bedPlace, available: text.available, reserved: text.reserved, occupied: text.occupied, closed: text.closed, chooseFloor: text.chooseFloor, chooseRoom: text.chooseRoom, empty: text.emptyMap, login: text.login, request: text.bookPlace, payOnSite: text.payOnSite, kaspi: text.kaspi, contact: text.contact }}
+                /> : <p className="muted" style={{ marginTop: 16 }}>{text.chooseDates}</p>}
               </>
             )}
             <h2 style={{ marginTop: 32 }}>{text.manager}</h2>
             <p className="muted">{text.managerInfo}</p>
+            {publicContact && <p><a className="text-link" href={`tel:${publicContact}`}>{text.manager}: {publicContact}</a></p>}
+            {canManagePhotos && !isDemo && <DormGalleryManager
+              dormId={id}
+              initialImages={dorm.gallery || (dorm.image ? [dorm.image] : [])}
+              labels={{ title: text.galleryHeading, help: text.galleryDescription, choose: text.galleryAdd, saving: text.galleryUploading, error: text.galleryError, saved: text.gallerySaved, limit: text.galleryLimit }}
+            />}
           </section>
           <aside className="booking-box">
             <b className="price">{t.from} {dorm.price.toLocaleString("ru-RU")} ₸ <span>{t.semester}</span></b>
