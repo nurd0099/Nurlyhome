@@ -1,0 +1,35 @@
+%% Nurlyhome architecture — mirrors implemented code paths
+flowchart LR
+  Actors[Студент / Host applicant / Manager / Super Admin]
+  Browser[Browser UI<br/>Next.js App Router + React<br/>RU/KK/EN, URL-backed search filters]
+  Pages[Server-rendered pages<br/>home, search, details, account,<br/>host, manage, admin]
+  Actions[Next.js Server Actions<br/>Zod validation, session checks,<br/>redirect/error handling]
+  Helpers[Server data helpers<br/>src/lib/data.ts<br/>src/lib/bookings.ts<br/>src/lib/supabase.ts]
+  Auth[Supabase Auth<br/>user identity and session]
+  Storage[Supabase Storage<br/>dorm photos]
+  RPC[PostgreSQL RPC/functions<br/>booking and privileged workflows]
+  DB[(Supabase PostgreSQL<br/>profiles, host_applications, dormitories,<br/>dorm_members, floors, rooms, beds,<br/>bookings, payments, reviews,<br/>notifications, audit_logs)]
+  OutOfScope[Not integrated<br/>Kaspi Pay, SMTP/email provider,<br/>Google Maps, Edge Functions]
+
+  Actors --> Browser
+  Browser -->|page navigation / query filters| Pages
+  Pages -->|server-side reads| Helpers
+  Browser -->|submit form| Actions
+  Actions -->|get authenticated user| Auth
+	Browser -->|authenticated direct upload, owner folder| Storage
+  Actions -->|validate owner-scoped photo paths| Helpers
+  Actions -->|call data operations| Helpers
+  Helpers -->|select/insert/update| DB
+  Helpers -->|RPC call| RPC
+  RPC -->|transactional checks and writes| DB
+  DB -->|data/result| Pages
+  Browser -. payment is manual contact only .-> OutOfScope
+
+  classDef client fill:#e8f1ff,stroke:#3169a8,color:#10243a;
+  classDef app fill:#e8fff5,stroke:#23845b,color:#123d2e;
+  classDef supabase fill:#fff4df,stroke:#c88719,color:#51370d;
+  classDef external fill:#f4f4f4,stroke:#777,stroke-dasharray:5 5,color:#444;
+  class Browser client;
+  class Pages,Actions,Helpers app;
+  class Auth,Storage,RPC,DB supabase;
+  class OutOfScope external;

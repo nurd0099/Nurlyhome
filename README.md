@@ -23,7 +23,7 @@ Without Supabase credentials, public pages use conspicuously labelled sample lis
 2. Put the project URL and anon/publishable key into `.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 3. Apply every SQL file in `supabase/migrations/` in filename order using Supabase CLI or SQL editor. This includes the initial schema and the review-rating aggregate migration.
 4. For the first platform owner only, assign `profiles.role='super_admin'` from the trusted SQL editor after creating that user. Never expose the service-role key in browser code or allow user input to set roles.
-5. Configure storage buckets/policies before enabling property photo uploads (upload UI is not enabled yet).
+5. Apply the storage migrations before enabling property photo uploads. Host photos upload directly from the authenticated browser to the public `dorm-photos` bucket; the latest migration limits each object to 25 MiB and JPEG/PNG/WebP. Verify the bucket settings and owner-folder RLS policies in the target Supabase project.
 
 The migrations include profiles, host applications, reviewed dorms, manager membership, floors/rooms/beds, date-overlap-safe booking requests, payment records, review/notification/audit tables, review-derived rating aggregates, and RLS. Booking creation uses a PostgreSQL exclusion constraint so concurrent requests cannot claim overlapping bed dates. Manager/admin state changes use server RPCs with role checks. Apply all migrations to a disposable project first and review them before production.
 
@@ -32,12 +32,12 @@ The migrations include profiles, host applications, reviewed dorms, manager memb
 - Responsive home, listing catalog with translated filters (including multi-select amenities, distance, rating and availability), sorting, dorm detail pages and mobile layouts.
 - Russian/Kazakh/English interface foundations, saved locale in URL, saved light/dark theme.
 - Supabase email/password sign-up/sign-in and server-side session handling when configured. Supabase sends verification email according to project Auth settings.
-- Host application submission; platform-owner review RPC creates an approved listing and manager membership atomically.
+- Host application submission with direct authenticated Supabase Storage photo upload (up to 8 JPEG/PNG/WebP images, 25 MiB each); platform-owner review RPC creates an approved listing and manager membership atomically.
 - Manager dashboard with an atomic basic floor/room/bed generator and booking decision/check-in/check-out actions.
 - Student account view with editable profile fields, server-side booking requests, cancellation, and post-checkout verified-stay review submission/display. Payment history displays only real database records; no payment collection is enabled.
 - RLS and database constraints keep manager data scoped and prevent self-assigned privileged roles.
 
-This is an initial implementation, not yet the entire requested production service. In particular, there is no verified payment-provider integration, transactional email service integration beyond Supabase Auth email, account deletion/deactivation workflow, photo/document upload, review moderation/reporting UI, complete accessibility audit, or exhaustive platform statistics. Password recovery routes exist but require configured Supabase Auth email to work. Profile fields can be edited, but broader account lifecycle/settings are still incomplete. These should not be represented as live features.
+This is an initial implementation, not yet the entire requested production service. In particular, there is no verified payment-provider integration, transactional email service integration beyond Supabase Auth email, account deletion/deactivation workflow, document upload, review moderation/reporting UI, complete accessibility audit, or exhaustive platform statistics. Password recovery routes exist but require configured Supabase Auth email to work. Profile fields can be edited, but broader account lifecycle/settings are still incomplete. Photo upload requires the Storage migrations and is not verified against a production project unless explicitly tested there. These should not be represented as live features.
 
 ## Payments and legal readiness
 

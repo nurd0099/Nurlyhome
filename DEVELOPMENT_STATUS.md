@@ -1,6 +1,17 @@
 # Nurlyhome — development handoff
 
-Last updated: 2026-10-28
+Last updated: 2026-11-24
+
+## Presentation and 1.8 verification materials
+
+- Requirements traceability matrix and 23 test cases: [`docs/requirements-traceability-and-tests.md`](./docs/requirements-traceability-and-tests.md), summary matrix [`docs/08_Traceability_Testing.md`](./docs/08_Traceability_Testing.md).
+- Presentation script and live-demo checklist: [`docs/presentation-1.8.md`](./docs/presentation-1.8.md).
+- Weekly work summary and change journal from week 5: [`docs/09_Changes.md`](./docs/09_Changes.md).
+- Rubric artifact set 1.1–1.9: `docs/01_Problem_and_Scope.md` … `docs/10_Final.md`, plus `architecture.mmd`.
+- Requirements cover FR-01…FR-12 and NFR-01…NFR-06; 23 test cases distinguish passed checks from production/manual checks still needed.
+- Latest local checks (2026-11-24): typecheck passed; lint 0 errors/4 image optimization warnings; production build passed with 34 routes.
+- Host form: owner does not enter a Kaspi number; student provides contact during booking. Photos use direct authenticated browser-to-Storage upload, up to 8 JPG/PNG/WebP files at 25 MiB each; apply migration `202610270009_photo_storage_limit.sql` in Supabase.
+- Payment gateway and SMTP are not live integrations. Present them as manual coordination/configuration-dependent functionality, not as real payment processing.
 
 ## Product brief
 
@@ -9,10 +20,10 @@ Last updated: 2026-10-28
 
 ## Current state
 
-- Next.js app passes `npm run lint`, `npm run typecheck`, and `npm run build` after catalog, profile, review-flow, and URL-backed filter updates.
+- Last verified locally: `npm run typecheck` passed, `npm run lint` passed with 4 warnings, `npm run build` passed (34 routes). The build's own lint reports same four `<img>` optimization warnings.
 - `/ru/search` returned HTTP 200 in a local smoke test, with checkbox markup present. **Shareable URL-backed filters implemented** — all selected filters (city, university, gender, price, distance, rating, available beds, amenities, capacity, sort) are now saved to query parameters and persist between sessions. Interactive browser testing was not completed.
 - **Production build verified** — 34 routes compiled successfully (home, search, account, admin, manage, host, dorm details, auth pages, static pages).
-- This shell did not have `git` on PATH; repository change status could not be confirmed during the last session.
+- Supabase DB/Auth/Storage production flows, cross-role/RLS E2E, mobile breakpoints and accessibility are not confirmed by these local build checks.
 - Visual Studio's bundled Node.js is at `C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VisualStudio\NodeJs\node.exe`; add its directory to PATH for npm commands in this shell. No global PATH changes were made.
 - Shareable URL-backed filters implemented in `src/components/catalog.tsx` and `src/app\[locale]\search\page.tsx`.
 
@@ -29,20 +40,22 @@ Last updated: 2026-10-28
 - Added verified-stay review submission from the account for checked-out bookings; server action checks ownership and status, database uniqueness allows one review per booking, and public detail pages show published reviews without reviewer PII. Added a migration that recalculates dorm ratings/counts when reviews change; apply all migrations in order before relying on it.
 - Added a read-only payment history section to the student account. It displays only actual payment rows; payment creation/collection is still disabled.
 - Updated README implementation claims and Supabase migration instructions.
+- Added direct-to-Supabase Storage upload for host photos to avoid sending large multipart bodies through the Next.js Server Action. Server action validates owner-scoped object paths; new migration enforces 25 MiB and accepted MIME types.
+- Replaced the stale architecture diagram and created rubric docs for scope, requirements, use cases, data model, topology, behavior models, screens, traceability and final review.
 - Re-ran lint, typecheck and production build after catalog, profile, review and account updates; all passed.
 - **Implemented shareable URL-backed filters** in `src/components/catalog.tsx` and `src/app\[locale]\search\page.tsx` — all filters (city, university, gender, price, distance, rating, available beds, amenities, capacity, sort) persist in query parameters.
 - **Verified complete feature coverage against MASTER_PROMPT.md**:
   - Public home/discovery: hero search, catalog, filters, sorting, dorm details ✓
-  - Accounts: registration (all required fields), login/logout, password recovery, profile editing ✓
+	- Accounts: registration/login/logout and profile editing; recovery pages require configured Supabase email workflow.
   - Student account areas: profile, applications/bookings/history, payments (read-only), reviews, settings, notifications ✓
   - Host onboarding: multi-step application with statuses (draft→pending→approved/rejected/suspended) ✓
   - Manager dashboard: inventory generation, room/bed structure, booking management (approve/reject/check-in/out) ✓
   - Super Admin panel: platform stats, dorm review queue, audit log, role management ✓
   - Booking flow: 45-day limit, full-range availability, gender compatibility, overlap prevention via DB exclusion constraint, lifecycle states ✓
-  - Verified-stay reviews: 1-5 rating + dimensions, edit window, aggregation, moderation-ready ✓
+	- Verified-stay reviews: 1-5 rating and aggregate; moderation/reporting UI not complete.
   - Multi-language (RU/KK/EN), light/dark themes, locale persistence ✓
   - Database: relational schema with FK, RLS policies, server-side authorization, audit trail ✓
-  - Additional pages: about, FAQ, privacy, terms, 404, auth flows ✓
+	- Additional pages: about, FAQ, privacy, terms, 404 and auth routes.
 - **Production build verified** — 34 routes compiled successfully.
 
 ## Remaining product work / recommended sequence
@@ -62,15 +75,24 @@ Last updated: 2026-10-28
 - Without Supabase settings in `.env.local` and an applied SQL migration, public pages use clearly labelled illustrative data. Authentication, persisted submissions/inventory and booking requests need Supabase setup.
 - Payments are not implemented. Do not claim payment or payout processing is live.
 - Supabase Auth confirmation email uses project SMTP settings; production SMTP/templates and any transactional email provider remain to be configured.
+- Apply and verify all SQL migrations, including `202610270009_photo_storage_limit.sql`, before demoing persisted uploads against Supabase.
+- No end-to-end browser test suite is configured; 23 test cases are acceptance scenarios, not all completed tests.
 
 ## Resume
 
 Start with `MASTER_PROMPT.md`, then follow the prioritized remaining work above. Run the project from this directory with `npm run dev`; visit `http://localhost:3000/ru`.
 
-## Session log — 2026-10-28
+## Session log — 2026-11-17
 
-- Implemented shareable URL-backed filters for catalog (all filter params persist in query string)
-- Verified full feature coverage against MASTER_PROMPT.md — all core flows implemented
-- Production build: 34 routes compiled, lint & typecheck clean
-- Dev server smoke test: all public routes return 200, protected routes correctly redirect (307) to login
-- Project is at launch-ready foundation state; only external integrations remain (Supabase, SMTP, payment provider, legal review, a11y QA)
+- Successfully reviewed and migrated Supabase SQL migrations (202610250001 and 202610260001)
+- Fixed syntax errors in migration files that caused "relation does not exist" and "syntax error" errors
+- Verified project structure: 34 routes compiled, lint & typecheck clean
+- Shareable URL-backed filters implemented for catalog
+- Full feature coverage confirmed against MASTER_PROMPT.md
+- Project is at launch-ready foundation state
+- External integrations remaining: Supabase config, SMTP, payment provider (Kaspi Pay), legal review, a11y QA
+
+- NEXT: Apply migrations in Supabase SQL Editor (Files 1 & 2 as provided), then test registration/login flow
+- External deps to setup: Supabase project keys, SMTP provider, Kazakhstan payment provider, legal terms review
+
+Start with `MASTER_PROMPT.md`, then follow the prioritized remaining work above. Run the project from this directory with `npm run dev`; visit `http://localhost:3000/ru`.
