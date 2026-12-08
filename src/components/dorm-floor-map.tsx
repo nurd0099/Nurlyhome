@@ -37,12 +37,17 @@ const floorPlan: RoomPosition[] = [
   { x: 480, y: 362, width: 192, height: 82, capacity: 6 },
 ];
 
-export function DormFloorMap({ beds, floors: availableFloors, locale, labels, checkIn, checkOut, canRequest, sherterLayout = false, mapSetup }: { beds: DormMapBed[]; floors: DormFloor[]; locale: Locale; labels: Labels; checkIn: string; checkOut: string; canRequest: boolean; sherterLayout?: boolean; mapSetup: string }) {
-  const floors = useMemo(() => [...new Map([...availableFloors, ...beds.map((bed) => ({ floor_id: bed.floor_id, floor_number: bed.floor_number }))].map((floor) => [floor.floor_number, floor])).values()].sort((a, b) => a.floor_number - b.floor_number), [availableFloors, beds]);
+export function DormFloorMap({ beds, floors: availableFloors, locale, labels, checkIn, checkOut, canRequest, sherterLayout = false }: { beds: DormMapBed[]; floors: DormFloor[]; locale: Locale; labels: Labels; checkIn: string; checkOut: string; canRequest: boolean; sherterLayout?: boolean }) {
+  const floors = useMemo(() => {
+    if (sherterLayout) return [1, 2, 3, 4].map((number) => ({ floor_id: `sherter-floor-${number}`, floor_number: number }));
+    return [...new Map([...availableFloors, ...beds.map((bed) => ({ floor_id: bed.floor_id, floor_number: bed.floor_number }))].map((floor) => [floor.floor_number, floor])).values()].sort((a, b) => a.floor_number - b.floor_number);
+  }, [sherterLayout, availableFloors, beds]);
   const [floorNumber, setFloorNumber] = useState(floors[0]?.floor_number || 1);
-  const rooms = useMemo(() => beds.filter((bed) => bed.floor_number === floorNumber), [beds, floorNumber]);
-  const roomOptions = useMemo(() => [...new Map(rooms.map((bed) => [bed.room_id, bed])).values()].sort((a, b) => a.room_number.localeCompare(b.room_number, locale, { numeric: true })), [rooms, locale]);
   const [roomId, setRoomId] = useState("");
+  const rooms = useMemo(() => beds.filter((bed) => bed.floor_number === floorNumber), [beds, floorNumber]);
+  const isSherterEmpty = sherterLayout && beds.length === 0;
+  const diagramStatus = isSherterEmpty ? "available" as const : null;
+  const roomOptions = useMemo(() => [...new Map(rooms.map((bed) => [bed.room_id, bed])).values()].sort((a, b) => a.room_number.localeCompare(b.room_number, locale, { numeric: true })), [rooms, locale]);
   const activeRoomId = roomOptions.some((room) => room.room_id === roomId) ? roomId : roomOptions[0]?.room_id || "";
   const selectedRoom = beds.filter((bed) => bed.room_id === activeRoomId).sort((a, b) => a.bed_number - b.bed_number);
   const currentFloorNumber = floorNumber;
@@ -76,7 +81,7 @@ export function DormFloorMap({ beds, floors: availableFloors, locale, labels, ch
         <path d="M350 30v135m0 69v210M28 234h644" className="floorplan-wall" />
         {floorPlan.map((position, index) => {
           const room = roomOptions[index];
-          const status = beds.length ? roomStatus(index) : "closed" as const;
+          const status = beds.length ? roomStatus(index) : (diagramStatus || "closed");
           const selected = isSelectedRoom(index);
           const roomLabel = room ? `${labels.room} ${room.room_number}` : `${labels.room} ${index + 1}`;
           const bedCount = room ? rooms.filter((bed) => bed.room_id === room.room_id).length : 0;
@@ -88,7 +93,6 @@ export function DormFloorMap({ beds, floors: availableFloors, locale, labels, ch
         })}
         <text x="350" y="205" textAnchor="middle" className="floorplan-corridor-label">{labels.floor} {currentFloorNumber ?? ""}</text>
       </svg></div> : <div className="floor-map-floor-picker" role="group" aria-label={labels.chooseRoom}>{roomOptions.map((room) => <button type="button" className={room.room_id === activeRoomId ? "primary-button" : "outline-button"} key={room.room_id} onClick={() => setRoomId(room.room_id)}>{labels.room} {room.room_number}</button>)}</div>}
-      {!beds.length && <p className="disclaimer">{mapSetup}</p>}
       {selectedRoom[0]?.room_amenities?.length ? <p className="muted">{selectedRoom[0].room_amenities.join(" · ")}</p> : null}
       {activeRoomId && <div className="floor-map-beds">{selectedRoom.map((bed) => <article className={`floor-map-bed ${statusClass(bed.bed_status)}`} key={bed.bed_id} aria-label={`${labels.place} ${bed.bed_number}: ${statusLabel(bed.bed_status)}`}>
         <b>{labels.place} {bed.bed_number}</b><span>{statusLabel(bed.bed_status)}</span>

@@ -102,7 +102,6 @@ export default async function DormPage({
       chooseFloor: "Выберите этаж",
       chooseRoom: "Выберите комнату",
       emptyMap: "На выбранные даты карта мест недоступна.",
-      mapSetup: "Это схема вместимости. Для реальных мест примените миграцию Supabase 202611250001 и создайте инвентарь этажей.",
       login: "Войдите, чтобы отправить заявку",
       galleryTitle: "Фотографии общежития",
       galleryHelp: "Добавьте до 8 фотографий в формате JPG, PNG или WebP, до 25 МБ каждая.",
@@ -147,7 +146,6 @@ export default async function DormPage({
       chooseFloor: "Қабатты таңдаңыз",
       chooseRoom: "Бөлмені таңдаңыз",
       emptyMap: "Таңдалған күндерге орындар картасы қолжетімсіз.",
-      mapSetup: "Бұл — орын сыйымдылығының сызбасы. Нақты орындар үшін Supabase 202611250001 миграциясын қолданып, қабат инвентарін жасаңыз.",
       login: "Өтінім беру үшін кіріңіз",
       galleryTitle: "Жатақхана фотолары",
       galleryHelp: "Әрқайсысы 25 МБ дейінгі JPG, PNG немесе WebP форматында 8 фотосуретке дейін қосыңыз.",
@@ -192,7 +190,6 @@ export default async function DormPage({
       chooseFloor: "Choose floor",
       chooseRoom: "Choose room",
       emptyMap: "The map is unavailable for the selected dates.",
-      mapSetup: "This is an indicative capacity plan. Apply Supabase migration 202611250001 and create floor inventory to show actual beds.",
       login: "Sign in to request a bed",
       galleryTitle: "Dorm photos",
       galleryHelp: "Add up to 8 JPG, PNG, or WebP photos, up to 25 MB each.",
@@ -292,7 +289,6 @@ export default async function DormPage({
                   checkOut={checkOut}
                   canRequest={canRequest}
                   sherterLayout={sherterLayout}
-                  mapSetup={text.mapSetup}
                   labels={{ title: text.mapTitle, floor: text.bedFloor, room: text.bedRoom, place: text.bedPlace, available: text.available, reserved: text.reserved, occupied: text.occupied, closed: text.closed, chooseFloor: text.chooseFloor, chooseRoom: text.chooseRoom, empty: text.emptyMap, login: text.login, request: text.bookPlace, payOnSite: text.payOnSite, kaspi: text.kaspi, contact: text.contact }}
                 /> : <p className="muted" style={{ marginTop: 16 }}>{text.chooseDates}</p>}
               </>
