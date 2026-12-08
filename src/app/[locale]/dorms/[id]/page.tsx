@@ -5,7 +5,7 @@ import { isLocale, dictionaries } from "@/lib/i18n";
 import { exampleDorms } from "@/lib/dorms";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { getDormById, getDormFloorMap, getDormReviews, getPublicDormContact } from "@/lib/data";
+import { getDormById, getDormFloorMap, getDormReviews, getPublicDormContact, getPublicDormFloors } from "@/lib/data";
 import { DormFloorMap } from "@/components/dorm-floor-map";
 import { DormGalleryManager } from "@/components/dorm-gallery-manager";
 import { createSupabaseServerClient, hasSupabaseConfig } from "@/lib/supabase";
@@ -44,9 +44,13 @@ export default async function DormPage({
         : [];
   const checkIn = search.from || (!isDemo ? dorm.semesterStart : undefined);
   const checkOut = search.to || (!isDemo ? dorm.semesterEnd : undefined);
-  const [beds, publicContact] = !isDemo && checkIn && checkOut
-    ? await Promise.all([getDormFloorMap(id, checkIn, checkOut), getPublicDormContact(id)])
-    : [[], null];
+  const [beds, publicContact, dormFloors] = !isDemo
+    ? await Promise.all([
+        checkIn && checkOut ? getDormFloorMap(id, checkIn, checkOut) : Promise.resolve([]),
+        getPublicDormContact(id),
+        getPublicDormFloors(id),
+      ])
+    : [[], null, []];
 
   let signedIn = false;
   let canManagePhotos = false;
@@ -282,6 +286,7 @@ export default async function DormPage({
                 </form>
                 {checkIn && checkOut ? <DormFloorMap
                   beds={beds}
+                  floors={dormFloors}
                   locale={locale}
                   checkIn={checkIn}
                   checkOut={checkOut}

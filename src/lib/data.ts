@@ -37,6 +37,20 @@ export type DormMapBed = {
   room_amenities: string[];
 };
 
+export type DormFloor = { floor_id: string; floor_number: number };
+
+export async function getPublicDormFloors(dormId: string): Promise<DormFloor[]> {
+  if (!hasSupabaseConfig()) return [];
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase.rpc("get_public_dorm_floors", { p_dorm_id: dormId });
+  if (error) {
+    console.error("Could not load dorm floors", error.message);
+    return [];
+  }
+  return (data || []) as DormFloor[];
+}
+
 export async function getDormFloorMap(dormId: string, checkIn: string, checkOut: string): Promise<DormMapBed[]> {
   if (!hasSupabaseConfig()) return [];
   const supabase = await createSupabaseServerClient();

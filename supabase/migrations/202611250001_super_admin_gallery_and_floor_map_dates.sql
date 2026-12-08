@@ -33,6 +33,18 @@ $$;
 revoke all on function public.get_dorm_floor_map(uuid,date,date) from public;
 grant execute on function public.get_dorm_floor_map(uuid,date,date) to anon,authenticated;
 
+create or replace function public.get_public_dorm_floors(p_dorm_id uuid)
+returns table(floor_id uuid,floor_number integer)
+language sql stable security definer set search_path=public as $$
+  select f.id,f.floor_number
+  from public.floors f
+  join public.dormitories d on d.id=f.dormitory_id
+  where d.id=p_dorm_id and d.is_active and d.approval_status='approved'
+  order by f.floor_number;
+$$;
+revoke all on function public.get_public_dorm_floors(uuid) from public;
+grant execute on function public.get_public_dorm_floors(uuid) to anon,authenticated;
+
 create or replace function public.manager_update_dorm_gallery(p_dorm_id uuid,p_gallery_images text[])
 returns void
 language plpgsql security definer set search_path=public as $$
