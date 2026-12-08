@@ -226,6 +226,10 @@ export default async function DormPage({
               </>
             )} {dorm.university}
           </p>
+          <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <b>{text.manager}</b>
+            {(publicContact || dorm.kaspiPhone) ? <a className="text-link" href={`tel:${publicContact || dorm.kaspiPhone}`}>{publicContact || dorm.kaspiPhone}</a> : <span className="muted">{text.managerInfo}</span>}
+          </div>
         </div>
 
         {images.length > 0 && (
@@ -293,9 +297,6 @@ export default async function DormPage({
                 /> : <p className="muted" style={{ marginTop: 16 }}>{text.chooseDates}</p>}
               </>
             )}
-            <h2 style={{ marginTop: 32 }}>{text.manager}</h2>
-            <p className="muted">{text.managerInfo}</p>
-            {publicContact && <p><a className="text-link" href={`tel:${publicContact}`}>{text.manager}: {publicContact}</a></p>}
             {canManagePhotos && !isDemo && <DormGalleryManager
               dormId={id}
               initialImages={dorm.gallery || (dorm.image ? [dorm.image] : [])}
